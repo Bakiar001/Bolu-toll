@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mines Prediction & Game Tool</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap');
+
+        /* --- Global & Prediction Tool Styles --- */
+        :root {
+            --bg-color-light: #e0e0e0;
+            --bg-color-dark: #1a1a2e;
+            --card-bg-light: rgba(255, 255, 255, 0.1);
+            --card-bg-dark: rgba(0, 0, 0, 0.2);
+            --text-color-light: #333;
+            --text-color-dark: #e0e0e0;
+            --glow-color-safe: #00ff99; /* Green Neon */
+            --glow-color-unsafe: #ff3366; /* Red Neon */
+            --border-glow: rgba(0, 255, 255, 0.5); /* Cyan Neon */
+            --button-bg-light: rgba(255, 255, 255, 0.2);
+            --button-bg-dark: rgba(0, 0, 0, 0.3);
+            --hover-glow: #00ffff;
+            --font-primary: 'Orbitron', sans-serif;
+            --font-secondary: 'Roboto', sans-serif;
+
+            /* Mineshack Specific Colors (harmonized) */
+            --mines_shack_h1_color: #ffda47; /* Brighter yellow */
+            --mines_shack_button_bg: #ff6600;
+            --mines_shack_button_hover: #ff9900;
+            --mines_shack_grid_bg: rgba(34, 34, 34, 0.5); /* Slightly transparent */
+            --mines_shack_cell_bg: rgba(51, 51, 51, 0.6); /* Slightly transparent */
+            --mines_shack_safe_bg: #00b300; /* Brighter green */
+            --mines_shack_mine_bg: #cc0000; /* Brighter red */
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--font-secondary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: var(--bg-color-light);
+            color: var(--text-color-light);
+            transition: background 0.5s ease, color 0.5s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body.dark-mode {
+            background: var(--bg-color-dark);
+            color: var(--text-color-dark);
+        }
+
+        /* Background Animation */
+        .background-animation {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            z-index: -1;
+            opacity: 0.7;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: var(--card-bg-light);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            text-align: center;
+            max-width: 90%;
+            width: 500px;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 1s ease-out;
+        }
+
+        body.dark-mode .container {
+            background: var(--card-bg-dark);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-family: var(--font-primary);
+            color: var(--text-color-dark); /* Always bright for neon effect */
+            text-shadow: 0 0 10px var(--border-glow), 0 0 20px var(--border-glow);
+            margin-bottom: 30px;
+        }
+
+        .platform-selector, .seed-entry, .tool-buttons, .theme-toggle {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--text-color-dark); /* Always bright */
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.3);
+        }
+
+        select, input[type="text"] {
+            width: calc(100% - 20px);
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color-dark);
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 5px rgba(0, 255, 255, 0.2);
+        }
+
+        body.dark-mode select, body.dark-mode input[type="text"] {
+            border: 1px solid rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--border-glow);
+            box-shadow: 0 0 15px var(--border-glow);
+        }
+
+        p#selected-platform-display {
+            font-family: var(--font-primary);
+            margin-top: 10px;
+            font-size: 1.1em;
+            color: var(--glow-color-safe);
+            text-shadow: 0 0 8px var(--glow-color-safe);
+        }
+
+        .mines-grid-prediction {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 30px auto;
+            max-width: 400px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 15px;
+            box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.3), 0 0 20px rgba(0, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .mines-grid-prediction {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tile {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8em;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 0 5px rgba(0, 255, 255, 0.1);
+            color: transparent; /* Hide content initially */
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.dark-mode .tile {
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .tile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.05);
+            transform: scale(0);
+            border-radius: 10px;
+            transition: transform 0.2s ease-out;
+            z-index: -1;
+        }
+
+        .tile:hover::before {
+            transform: scale(1);
+            box-shadow: 0 0 15px var(--hover-glow);
+        }
+
+        .tile.revealed {
+            color: var(--text-color-dark); /* Show content when revealed */
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        body.dark-mode .tile.revealed {
+            background: rgba(0, 0, 0, 0.25);
+        }
+
+
+        .tile.safe {
+            color: var(--glow-color-safe);
+            text-shadow: 0 0 8px var(--glow-color-safe), 0 0 15px var(--glow-color-safe);
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55),
+                       safeGlow 2s infinite alternate ease-in-out;
+            background: rgba(0, 255, 153, 0.1); /* Subtle green background */
+            border: 1px solid var(--glow-color-safe);
+        }
+
+        .tile.unsafe {
+            color: var(--glow-color-unsafe);
+            text-shadow: 0 0 8px var(--glow-color-unsafe), 0 0 15px var(--glow-color-unsafe);
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            background: rgba(255, 51, 102, 0.1); /* Subtle red background */
+            border: 1px solid var(--glow-color-unsafe);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes safeGlow {
+            0% { box-shadow: 0 0 10px var(--glow-color-safe); }
+            100% { box-shadow: 0 0 25px var(--glow-color-safe), 0 0 40px rgba(0, 255, 153, 0.5); }
+        }
+
+
+        button {
+            background: var(--button-bg-light);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            font-family: var(--font-primary);
+            color: var(--text-color-dark);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+            margin: 0 10px;
+        }
+
+        body.dark-mode button {
+            background: var(--button-bg-dark);
+            border: 1px solid rgba(0, 0, 0, 0.3);
+        }
+
+        button:hover {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px var(--hover-glow), 0 0 30px rgba(0, 255, 255, 0.5);
+            transform: translateY(-3px);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 0 10px var(--hover-glow);
+        }
+
+        #predict-button {
+            background: linear-gradient(45deg, var(--glow-color-safe), #33ccff);
+            border: none;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        #predict-button:hover {
+            background: linear-gradient(45deg, #33ccff, var(--glow-color-safe));
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.6);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.1);
+            position: absolute;
+            bottom: 15px;
+            width: 100%;
+            left: 0;
+            z-index: 1; /* Ensure footer is above background */
+        }
+
+        /* Responsive Layout */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                width: 95%;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .mines-grid-prediction, .mines-shack-grid {
+                max-width: 300px;
+                gap: 8px;
+                padding: 10px;
+            }
+
+            .tile, .mines-shack-cell {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5em;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 1em;
+                margin: 5px;
+            }
+
+            .tool-buttons, .mines-shack-controls {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tile, .mines-shack-cell {
+                width: 45px;
+                height: 45px;
+                font-size: 1.4em;
+            }
+            .mines-grid-prediction, .mines-shack-grid {
+                max-width: 280px;
+            }
+        }
+
+        /* --- Mineshack Specific Styles (integrated) --- */
+        .mines-shack-section {
+            display: none; /* Hidden by default */
+        }
+
+        .mines-shack-section h2 { /* Changed from h1 to h2 to differentiate */
+            font-family: var(--font-primary);
+            color: var(--mines_shack_h1_color);
+            text-shadow: 0 0 10px var(--mines_shack_h1_color), 0 0 20px rgba(255, 204, 0, 0.5);
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .mines-shack-controls {
+            margin-bottom: 20px;
+        }
+
+        .mines-shack-controls select, .mines-shack-controls button {
+            padding: 10px 15px;
+            margin: 5px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-secondary); /* Match general font */
+            background: var(--button-bg-light); /* Default button style */
+            color: var(--text-color-dark);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .mines-shack-controls select, body.dark-mode .mines-shack-controls button {
+            background: var(--button-bg-dark);
+        }
+
+        .mines-shack-controls button.start-game-button {
+            background: var(--mines_shack_button_bg);
+            color: #fff;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.5);
+        }
+
+        .mines-shack-controls button.start-game-button:hover {
+            background: var(--mines_shack_button_hover);
+            box-shadow: 0 0 25px rgba(255, 153, 0, 0.7);
+            transform: translateY(-3px);
+        }
+
+        .mines-shack-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 70px);
+            grid-gap: 10px;
+            margin: 30px auto;
+            max-width: 400px;
+            padding: 15px;
+            background: var(--mines_shack_grid_bg); /* Blended background */
+            border-radius: 15px;
+            box-shadow: inset 0 0 10px rgba(255, 102, 0, 0.3), 0 0 20px rgba(255, 102, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .mines-shack-cell {
+            width: 70px;
+            height: 70px;
+            background: var(--mines_shack_cell_bg); /* Blended cell background */
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+            color: transparent; /* Hide content initially */
+            box-shadow: 0 0 5px rgba(255, 102, 0, 0.1);
+        }
+
+        .mines-shack-cell:hover {
+            box-shadow: 0 0 15px var(--hover-glow);
+        }
+
+        .mines-shack-cell.revealed.safe {
+            background: var(--mines_shack_safe_bg);
+            animation: mines_shack_glow 1s infinite alternate;
+            color: #fff;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        .mines-shack-cell.revealed.mine {
+            background: var(--mines_shack_mine_bg);
+            color: #fff;
+            animation: mines_shack_shake 0.3s;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        @keyframes mines_shack_glow {
+            from { box-shadow: 0 0 10px var(--mines_shack_safe_bg); transform: scale(1); }
+            to { box-shadow: 0 0 25px var(--mines_shack_safe_bg); transform: scale(1.05); } /* Slightly less aggressive scale */
+        }
+
+        @keyframes mines_shack_shake {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(-3px,0); }
+            50% { transform: translate(3px,0); }
+            75% { transform: translate(-3px,0); }
+            100% { transform: translate(0,0); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-animation"></div>
+    <div class="container">
+        <!-- Mode Selector -->
+        <div class="mode-selector tool-buttons">
+            <button id="show-prediction-tool-btn">Prediction Tool</button>
+            <button id="show-mines-shack-btn">Mineshack Game</button>
+        </div>
+
+        <!-- Mines Prediction Tool Section -->
+        <div id="prediction-tool-section">
+            <h1>Mines Prediction Tool</h1>
+
+            <div class="platform-selector">
+                <label for="platform">Game Platform:</label>
+                <select id="platform">
+                    <option value="1xbet">1XBET</option>
+                    <option value="1win">1WIN</option>
+                </select>
+                <p>Selected Platform: <span id="selected-platform-display">1XBET</span></p>
+            </div>
+
+            <div class="seed-entry">
+                <label for="seed-input">Enter Your Seeds:</label>
+                <input type="text" id="seed-input" placeholder="e.g., your_game_seed_here">
+            </div>
+
+            <div class="mines-grid-prediction">
+                <!-- Tiles will be generated here by JavaScript -->
+            </div>
+
+            <div class="tool-buttons">
+                <button id="predict-button">Predict Safe Mines</button>
+                <button id="reset-button">Reset Game</button>
+            </div>
+        </div>
+
+        <!-- Mineshack Game Section -->
+        <div id="mines-shack-section" class="mines-shack-section">
+            <h2>Mineshack: Unsafe Mines</h2>
+
+            <div class="mines-shack-controls">
+              <label>Unsafe Mines (1–25):
+                <select id="unsafeMines">
+                  <!-- Options will be generated by JS -->
+                </select>
+              </label>
+              <button onclick="generateMineshackGrid()" class="start-game-button">Start Game</button>
+              <button onclick="resetMineshackGame()">Reset</button>
+            </div>
+
+            <div class="mines-shack-grid" id="mines-shack-grid"></div>
+        </div>
+
+        <div class="theme-toggle tool-buttons">
+            <button id="dark-mode-toggle">Toggle Dark Mode</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>⚡ Created by BAKI ar</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Common Elements ---
+            const darkModeToggle = document.getElementById('dark-mode-toggle');
+            const showPredictionToolBtn = document.getElementById('show-prediction-tool-btn');
+            const showMinesShackBtn = document.getElementById('show-mines-shack-btn');
+            const predictionToolSection = document.getElementById('prediction-tool-section');
+            const minesShackSection = document.getElementById('mines-shack-section');
+
+            // --- Prediction Tool Elements ---
+            const predictionGridContainer = document.querySelector('.mines-grid-prediction');
+            const platformSelector = document.getElementById('platform');
+            const selectedPlatformDisplay = document.getElementById('selected-platform-display');
+            const seedInput = document.getElementById('seed-input');
+            const predictButton = document.getElementById('predict-button');
+            const resetButton = document.getElementById('reset-button');
+
+            const totalPredictionTiles = 25;
+            let safePredictionMinePositions = [];
+            let predictionGameActive = true;
+
+            // --- Mineshack Game Elements ---
+            const mineshackGrid = document.getElementById('mines-shack-grid');
+            const unsafeMinesSelect = document.getElementById('unsafeMines');
+            const totalMineshackCells = 25;
+
+
+            // --- Utility Functions ---
+            function mulberry32(a) {
+                return function() {
+                    var t = a += 0x6D2B79F5;
+                    t = Math.imul(t ^ t >>> 15, t | 1);
+                    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+                };
+            }
+
+            function generateSeededRandom(seed) {
+                let numericSeed = 0;
+                if (typeof seed === 'string' && seed.length > 0) {
+                    for (let i = 0; i < seed.length; i++) {
+                        numericSeed += seed.charCodeAt(i);
+                    }
+                } else {
+                    numericSeed = Date.now();
+                }
+                return mulberry32(numericSeed);
+            }
+
+            // --- Prediction Tool Logic ---
+            function initializePredictionGrid() {
+                predictionGridContainer.innerHTML = '';
+                for (let i = 0; i < totalPredictionTiles; i++) {
+                    const tile = document.createElement('div');
+                    tile.classList.add('tile');
+                    tile.dataset.index = i;
+                    predictionGridContainer.appendChild(tile);
+                }
+                predictionGameActive = true;
+                safePredictionMinePositions = [];
+            }
+
+            function predictMines() {
+                if (!predictionGameActive) return;
+
+                const seed = seedInput.value.trim();
+                const random = generateSeededRandom(seed);
+
+                safePredictionMinePositions = [];
+                while (safePredictionMinePositions.length < 5) {
+                    const position = Math.floor(random() * totalPredictionTiles);
+                    if (!safePredictionMinePositions.includes(position)) {
+                        safePredictionMinePositions.push(position);
+                    }
+                }
+
+                const tiles = document.querySelectorAll('.mines-grid-prediction .tile');
+                tiles.forEach((tile, index) => {
+                    tile.classList.add('revealed');
+                    if (safePredictionMinePositions.includes(index)) {
+                        tile.innerHTML = '💎';
+                        tile.classList.add('safe');
+                        tile.classList.remove('unsafe');
+                    } else {
+                        tile.innerHTML = '💣';
+                        tile.classList.add('unsafe');
+                        tile.classList.remove('safe');
+                    }
+                });
+                predictionGameActive = false;
+            }
+
+            function resetPredictionGame() {
+                const tiles = document.querySelectorAll('.mines-grid-prediction .tile');
+                tiles.forEach(tile => {
+                    tile.classList.remove('revealed', 'safe', 'unsafe');
+                    tile.innerHTML = '';
+                });
+                predictionGameActive = true;
+                safePredictionMinePositions = [];
+            }
+
+            // --- Mineshack Game Logic ---
+            function populateUnsafeMinesSelect() {
+                unsafeMinesSelect.innerHTML = '';
+                for (let i = 1; i <= totalMineshackCells; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i;
+                    unsafeMinesSelect.appendChild(option);
+                }
+                // Set default to 10 for Mineshack if it makes sense
+                unsafeMinesSelect.value = '10';
+            }
+
+            function generateMineshackGrid() {
+                mineshackGrid.innerHTML = '';
+
+                const unsafeCount = parseInt(unsafeMinesSelect.value);
+                const safeCount = totalMineshackCells - unsafeCount;
+
+                let cells = Array(unsafeCount).fill('mine').concat(Array(safeCount).fill('safe'));
+
+                cells = cells.sort(() => Math.random() - 0.5); // Shuffle cells randomly
+
+                cells.forEach(type => {
+                    const cell = document.createElement('div');
+                    cell.classList.add('mines-shack-cell');
+                    cell.dataset.type = type;
+                    cell.addEventListener('click', () => revealMineshackCell(cell));
+                    mineshackGrid.appendChild(cell);
+                });
+            }
+
+            function revealMineshackCell(cell) {
+                if (cell.classList.contains('revealed')) return;
+
+                cell.classList.add('revealed');
+                const type = cell.dataset.type;
+
+                if (type === 'safe') {
+                    cell.classList.add('safe');
+                    cell.textContent = '💎';
+                } else if (type === 'mine') {
+                    cell.classList.add('mine');
+                    cell.textContent = '💣';
+                    // Optional: End game here or disable other clicks
+                }
+            }
+
+            function resetMineshackGame() {
+                 mineshackGrid.innerHTML = ''; // Clear grid
+                 generateMineshackGrid(); // Generate a new grid
+            }
+
+            // --- Event Listeners ---
+            platformSelector.addEventListener('change', () => {
+                selectedPlatformDisplay.textContent = platformSelector.value.toUpperCase();
+            });
+
+            predictButton.addEventListener('click', predictMines);
+            resetButton.addEventListener('click', resetPredictionGame);
+
+            darkModeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+            });
+
+            showPredictionToolBtn.addEventListener('click', () => {
+                predictionToolSection.classList.remove('hidden');
+                minesShackSection.classList.add('hidden');
+                resetPredictionGame(); // Reset prediction tool when showing
+            });
+
+            showMinesShackBtn.addEventListener('click', () => {
+                predictionToolSection.classList.add('hidden');
+                minesShackSection.classList.remove('hidden');
+                generateMineshackGrid(); // Start a new game when showing Mineshack
+            });
+
+            // --- Initial Setup ---
+            initializePredictionGrid();
+            selectedPlatformDisplay.textContent = platformSelector.value.toUpperCase();
+            populateUnsafeMinesSelect(); // Populate options for Mineshack
+            generateMineshackGrid(); // Generate initial Mineshack grid (hidden)
+
+            // Show Prediction Tool by default
+            showPredictionToolBtn.click(); // Programmatically click to ensure initial state
+
+            // Optional: Add a subtle animation to the initial grid on load
+            setTimeout(() => {
+                predictionGridContainer.classList.add('animate-grid-load');
+            }, 100);
+        });
+    </script>
+</body>
+</html>
